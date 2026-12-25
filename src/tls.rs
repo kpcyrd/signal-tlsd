@@ -5,8 +5,11 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::fs;
-use tokio_rustls::rustls::ServerConfig;
-use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+use tokio_rustls::rustls::{
+    self, ServerConfig,
+    crypto::aws_lc_rs::default_provider,
+    pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
+};
 
 pub struct Tls {
     pub config: ArcSwap<ServerConfig>,
@@ -69,7 +72,8 @@ pub async fn load_from_disk(cert_file: &Path, private_key_file: &Path) -> Result
     })?;
 
     // Finalize TLS config
-    let config = ServerConfig::builder()
+    let config = ServerConfig::builder_with_provider(Arc::new(default_provider()))
+        .with_protocol_versions(rustls::DEFAULT_VERSIONS)?
         .with_no_client_auth()
         .with_single_cert(certs, private_key)
         .context("Failed to create TLS server config")?;
